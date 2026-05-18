@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Training Plan Generator</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Training Plan Generator</h1>
+      <p class="tagline">Custom periodized plans for endurance athletes. Powered by Claude.</p>
+    </header>
+
+    <form id="planForm">
+      <!-- Basic info -->
+      <section>
+        <h2>About you</h2>
+        <div class="field">
+          <label>Your name (used in the plan)</label>
+          <input type="text" name="name" required />
+        </div>
+        <div class="field">
+          <label>Age</label>
+          <input type="number" name="age" min="14" max="100" required />
+        </div>
+        <div class="field">
+          <label>Plan start date</label>
+          <input type="date" name="plan_start_date" required />
+        </div>
+      </section>
+
+      <!-- Goals -->
+      <section>
+        <h2>Goals</h2>
+        <p class="hint">Pick all that apply.</p>
+        <div class="checkbox-group" data-name="goals">
+          <label><input type="checkbox" value="exercise" checked /> Exercise / fitness</label>
+          <label><input type="checkbox" value="weight_loss" /> Weight loss</label>
+        </div>
+      </section>
+
+      <!-- Exercise focus -->
+      <section id="exerciseFocusSection">
+        <h2>Exercise focus</h2>
+        <p class="hint">What kinds of fitness are you trying to build? Pick any that apply.</p>
+        <div class="checkbox-group" data-name="exercise_focus">
+          <label><input type="checkbox" value="foundation" /> Foundation building</label>
+          <label><input type="checkbox" value="endurance" /> Endurance / volume</label>
+          <label><input type="checkbox" value="vo2_max" /> VO2 max improvement</label>
+          <label><input type="checkbox" value="threshold" /> Lactate threshold</label>
+          <label><input type="checkbox" value="race_prep" /> Race-specific preparation</label>
+          <label><input type="checkbox" value="general" /> General fitness</label>
+        </div>
+      </section>
+
+      <!-- Modalities -->
+      <section id="modalitiesSection">
+        <h2>Modalities</h2>
+        <p class="hint">Which sports/activities should the plan include? For each one you pick, you'll set experience level and recent volume.</p>
+        <div id="modalityList"></div>
+      </section>
+
+      <!-- Allocation / preferences -->
+      <section>
+        <h2>Schedule &amp; allocation</h2>
+        <div class="field">
+          <label>Most important modality &amp; desired allocation</label>
+          <textarea name="modality_priority" rows="2" placeholder="e.g. 'Running is the priority; aim for run 50% / bike 25% / strength 15% / walk 10%'"></textarea>
+        </div>
+        <div class="field">
+          <label>Days per week target</label>
+          <input type="text" name="days_per_week_target" placeholder="e.g. '6 days/week with Wed as light/rest'" />
+        </div>
+        <div class="field">
+          <label>Schedule constraints &amp; time of day</label>
+          <textarea name="schedule_constraints" rows="2" placeholder="e.g. 'Mornings only Mon/Wed/Fri before 7am. Weekends flexible.'"></textarea>
+        </div>
+      </section>
+
+      <!-- Performance / race goals -->
+      <section>
+        <h2>Performance &amp; race goals</h2>
+        <div class="field">
+          <label>Performance goals (paces, distances, race targets)</label>
+          <textarea name="performance_goals" rows="3" placeholder="e.g. 'Marathon under 3:15, easy pace 7:30/mi'"></textarea>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" id="racingToggle" /> Training for a specific race?</label>
+        </div>
+        <div id="raceFields" class="hidden">
+          <div class="field">
+            <label>Race description (distance, terrain, conditions)</label>
+            <textarea name="race_description" rows="2" placeholder="e.g. 'Sprint triathlon: 0.3mi swim / 8.8mi bike / 1.4mi run. Lake swim, rolling bike, flat run.'"></textarea>
+          </div>
+          <div class="field">
+            <label>Race date</label>
+            <input type="date" name="race_date" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Weight goal -->
+      <section id="weightGoalSection" class="hidden">
+        <h2>Weight goal details</h2>
+        <div class="field-row">
+          <div class="field">
+            <label>Current weight (lbs)</label>
+            <input type="number" name="current_weight" min="60" max="500" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Target weight (lbs)</label>
+            <input type="number" name="target_weight" min="60" max="500" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Height</label>
+            <input type="text" name="height" placeholder="e.g. 5'10&quot;" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Desired timeline</label>
+          <input type="text" name="weight_timeline" placeholder="e.g. 'Over 9-12 months, no rush'" />
+        </div>
+      </section>
+
+      <!-- Optional data -->
+      <section>
+        <h2>Optional data (skip any you don't have)</h2>
+        <div class="field-row">
+          <div class="field">
+            <label>Estimated VO2 max</label>
+            <input type="number" name="vo2_max" min="20" max="90" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Estimated max HR</label>
+            <input type="number" name="max_hr" min="120" max="220" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Medical / dietary -->
+      <section>
+        <h2>Health context</h2>
+        <div class="field">
+          <label>Injuries, medical concerns, or constraints</label>
+          <textarea name="injuries_concerns" rows="2" placeholder="Past or current — anything affecting training. Or write 'None'."></textarea>
+        </div>
+        <div class="field">
+          <label>Dietary constraints, allergies, preferences</label>
+          <textarea name="dietary_constraints" rows="2" placeholder="e.g. 'Vegetarian, no shellfish, prefer whole foods.' Or 'None'."></textarea>
+        </div>
+      </section>
+
+      <!-- Open-ended -->
+      <section>
+        <h2>Anything else?</h2>
+        <div class="field">
+          <label>Other guidance for shaping the plan</label>
+          <textarea name="other_guidance" rows="3" placeholder="Anything you'd tell a human coach in a first conversation."></textarea>
+        </div>
+      </section>
+
+      <div class="submit-row">
+        <button type="submit" id="submitBtn">Generate plan</button>
+        <p id="status" class="status"></p>
+      </div>
+    </form>
+
+    <footer>
+      <p>Plans are informational, not medical advice. Consult a doctor for medical questions.</p>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "training-plan-generator",
+  "version": "0.1.0",
+  "description": "Personalized endurance training plan generator powered by Claude",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.0",
+    "xlsx": "^0.18.5"
+  }
+}
