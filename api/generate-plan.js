@@ -17,6 +17,15 @@ import Anthropic from '@anthropic-ai/sdk';
 import { SYSTEM_PROMPT, buildUserPrompt } from '../lib/prompt.js';
 import { renderPlanToXlsx } from '../lib/render-spreadsheet.js';
 
+// Allow long generations. Opus writing ~12k tokens of JSON can exceed 60s.
+// 300s is the Hobby-plan ceiling with Fluid compute (on by default for new
+// projects). If a deploy rejects this value, lower it to 60.
+export const config = { maxDuration: 300 };
+
+// Model is configurable via env var so a future model retirement is a
+// settings change in Vercel rather than a code change.
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-5';
+
 // Initialize the Anthropic client. The SDK reads ANTHROPIC_API_KEY from
 // process.env automatically; we don't need to pass it explicitly here.
 const client = new Anthropic();
@@ -41,35 +50,43 @@ export default async function handler(req, res) {
     // Build the prompt from inputs
     const userPrompt = buildUserPrompt(inputs);
 
-    // Call Claude. We use temperature 0.4 for a balance of structure + creativity.
-    // max_tokens is set high (12000) because plan JSON can run long, especially
-    // for multi-phase plans. If we run out of tokens mid-JSON, parsing will fail.
+    // Call Claude. max_tokens is set high (12000) because plan JSON can run
+    // long, especially for multi-phase plans. If we run out of tokens
+    // mid-JSON, parsing will fail (handled below).
     //
-    // The "prefill" trick: we end the assistant turn with "{" so Claude's
-    // response begins inside a JSON object. This eliminates ~95% of preamble
-    // leakage where Claude would otherwise say "Here is the plan:" before JSON.
+    // Note: newer models reject `temperature` and assistant-turn prefills,
+    // so neither is used. The system prompt asks for JSON only, and we trim
+    // any stray text before the first { and after the last } below.
     const response = await client.messages.create({
-      model: 'claude-opus-5-5', 
+      model: MODEL,
       max_tokens: 12000,
-      temperature: 0.4,
       system: SYSTEM_PROMPT,
       messages: [
         { role: 'user', content: userPrompt },
-        { role: 'assistant', content: '{' },  // prefill: forces JSON start
       ],
     });
 
-    // Reconstruct the full JSON. The prefill "{" is not included in the
-    // response text — we need to prepend it ourselves.
-    const rawText = '{' + response.content
+    // If the model hit the token ceiling, the JSON is truncated. Say so
+    // clearly instead of surfacing a confusing parse error.
+    if (response.stop_reason === 'max_tokens') {
+      console.error('Response truncated at max_tokens');
+      return res.status(502).json({
+        error: 'Plan was too long and got cut off. Try again or simplify the inputs.',
+        details: 'stop_reason: max_tokens',
+      });
+    }
+
+    const rawText = response.content
       .filter(block => block.type === 'text')
       .map(block => block.text)
       .join('');
 
-    // Some models occasionally trail content after the closing brace.
-    // Find the last } and trim anything after it.
+    // Trim any preamble before the first { and anything after the last }.
+    const firstBrace = rawText.indexOf('{');
     const lastBrace = rawText.lastIndexOf('}');
-    const jsonText = lastBrace >= 0 ? rawText.slice(0, lastBrace + 1) : rawText;
+    const jsonText = (firstBrace >= 0 && lastBrace > firstBrace)
+      ? rawText.slice(firstBrace, lastBrace + 1)
+      : rawText;
 
     let plan;
     try {
