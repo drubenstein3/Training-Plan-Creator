@@ -24,7 +24,7 @@ export const config = { maxDuration: 300 };
 
 // Model is configurable via env var so a future model retirement is a
 // settings change in Vercel rather than a code change.
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-5';
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 
 // Initialize the Anthropic client. The SDK reads ANTHROPIC_API_KEY from
 // process.env automatically; we don't need to pass it explicitly here.
