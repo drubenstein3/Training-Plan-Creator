@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     // response begins inside a JSON object. This eliminates ~95% of preamble
     // leakage where Claude would otherwise say "Here is the plan:" before JSON.
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: 'claude-opus-5-5', 
       max_tokens: 12000,
       temperature: 0.4,
       system: SYSTEM_PROMPT,
